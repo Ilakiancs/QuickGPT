@@ -27,8 +27,15 @@ if [[ -n "$VERSION" && "$VERSION" != "$PLIST_VERSION" ]]; then
 fi
 
 echo "==> Building $APP_NAME $PLIST_VERSION for $ARCH"
-swift build -c release --arch "$ARCH"
-BIN_DIR=$(swift build -c release --arch "$ARCH" --show-bin-path)
+# xcodebuild rather than `swift build`: its generated Bundle.module accessor finds resource bundles
+# in Contents/Resources. SwiftPM's only looks at the app root, and codesign refuses to seal anything
+# there, which left releases with a broken signature that Gatekeeper reports as "damaged".
+DERIVED=.build/xcode
+xcodebuild build -quiet \
+  -scheme "$APP_NAME" -configuration Release -destination 'generic/platform=macOS' \
+  -derivedDataPath "$DERIVED" \
+  ARCHS="$ARCH" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
+BIN_DIR="$DERIVED/Build/Products/Release"
 
 APP="$OUT/$APP_NAME.app"
 rm -rf "$APP"
@@ -36,13 +43,18 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-# SwiftPM resource bundles must sit at the app root: that's where the generated Bundle.module
-# accessor looks. Without the KeyboardShortcuts one, the Shortcuts settings tab crashes.
-cp -R "$BIN_DIR"/*.bundle "$APP/"
+# Package resource bundles (KeyboardShortcuts' strings, Defaults' privacy manifest). Without the
+# KeyboardShortcuts one, the Shortcuts settings tab crashes.
+cp -R "$BIN_DIR"/*.bundle "$APP/Contents/Resources/"
 
 ACTUAL=$(lipo -archs "$APP/Contents/MacOS/$APP_NAME")
 if [[ "$ACTUAL" != "$ARCH" ]]; then
   echo "error: built binary is '$ACTUAL', expected '$ARCH'" >&2
   exit 1
 fi
-echo "==> $APP ($ACTUAL)"
+
+# Ad-hoc sign the finished bundle so its resources are sealed (not notarized; no Developer ID yet).
+# Must be the last step: any change to the bundle afterwards invalidates the signature.
+codesign --force --sign - --timestamp=none "$APP"
+codesign --verify --strict --deep "$APP"
+echo "==> $APP ($ACTUAL, signed)"
