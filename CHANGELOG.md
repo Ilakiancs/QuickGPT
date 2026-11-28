@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-11-28
+
+### Fixed
+- macOS no longer reports QuickGPT as damaged on first launch. Earlier builds shipped with a broken code signature; the app is now properly signed (ad hoc), with its library resources moved inside `Contents/Resources`.
+
 ### Changed
 - Updated the Defaults library to 9.x. Building from source now requires Xcode 26 (Swift 6.2); CI and releases run on GitHub's macOS 26 runners.
 - Updated the KeyboardShortcuts library to 3.x. Saved shortcuts carry over unchanged.
@@ -47,7 +52,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Persistent sign-in session.
 - Escape or click outside to dismiss; back button.
 
-[Unreleased]: https://github.com/Ilakiancs/QuickGPT/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/Ilakiancs/QuickGPT/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/Ilakiancs/QuickGPT/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Ilakiancs/QuickGPT/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Ilakiancs/QuickGPT/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Ilakiancs/QuickGPT/releases/tag/v1.0.0
